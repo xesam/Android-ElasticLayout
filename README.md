@@ -52,6 +52,14 @@ Android-ElasticLayout/
 
 ## Usage
 
+### Dependency
+
+```kotlin
+dependencies {
+    implementation("io.github.xesam:android-elastic:0.0.1")
+}
+```
+
 ### Basic Example
 
 ```xml
@@ -107,6 +115,12 @@ Android-ElasticLayout/
 - Android SDK 21+ (Android 5.0 Lollipop)
 - Kotlin 1.8+
 - AndroidX Core KTX
+
+## Publishing
+
+- Group: `io.github.xesam`
+- Artifact: `android-elastic`
+- Version: `0.0.1`
 
 ## License
 
