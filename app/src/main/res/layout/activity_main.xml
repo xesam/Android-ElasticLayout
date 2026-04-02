@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:orientation="vertical"
+        android:paddingVertical="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="ElasticLayout Demo"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:text="Adjust sliders to change ElasticLayout width and text length to observe how Elastic area compresses while Follower maintains its full width."
+            android:textSize="14sp" />
+
+        <!-- Width Control -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Layout Width"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widthValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Width: 100%"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekBarWidth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Elastic Text Length Control -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Elastic Area Text Length"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/elasticCharsValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="72 chars"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekBarElasticChars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Follower Text Length Control -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Follower Area Text Length"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/followerCharsValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="19 chars"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekBarFollowerChars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="16dp"
+            android:background="#CCCCCC" />
+
+        <!-- Example 1: Basic ElasticLayout -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Example 1: Basic ElasticLayout"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <io.github.xesam.android.elastic.ElasticLayout
+            android:id="@+id/elasticLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#FFEBEE"
+            android:padding="8dp">
+
+            <!-- Elastic area: will compress when space is limited -->
+            <TextView
+                android:id="@+id/elasticText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#FFCDD2"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:padding="8dp"
+                android:singleLine="true"
+                android:text="This is the elastic text that will be compressed when space is limited."
+                android:textColor="#D32F2F"
+                android:textSize="16sp"
+                app:layout_elastic="true" />
+
+            <!-- Follower area: maintains full width -->
+            <TextView
+                android:id="@+id/followerText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="#BBDEFB"
+                android:padding="8dp"
+                android:text="[Follower]"
+                android:textColor="#1976D2"
+                android:textSize="16sp"
+                app:layout_follower="true" />
+
+        </io.github.xesam.android.elastic.ElasticLayout>
+
+        <!-- Example 2: Longer Follower Text -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Example 2: Longer Follower Text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <io.github.xesam.android.elastic.ElasticLayout
+            android:id="@+id/elasticLayout2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#E8F5E9"
+            android:padding="8dp">
+
+            <TextView
+                android:id="@+id/elasticText2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#C8E6C9"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:padding="8dp"
+                android:singleLine="true"
+                android:text="This elastic text is quite long and will need to be compressed."
+                android:textColor="#388E3C"
+                android:textSize="16sp"
+                app:layout_elastic="true" />
+
+            <TextView
+                android:id="@+id/followerText2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="#BBDEFB"
+                android:padding="8dp"
+                android:text="[Long Follower Text]"
+                android:textColor="#1976D2"
+                android:textSize="16sp"
+                app:layout_follower="true" />
+
+        </io.github.xesam.android.elastic.ElasticLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#e4e4e4">
+
+            <io.github.xesam.android.elastic.ElasticLayout
+                android:id="@+id/elasticLayout3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="#E8F5E9"
+                android:padding="8dp">
+
+                <TextView
+                    android:id="@+id/elasticText3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="#C8E6C9"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:padding="8dp"
+                    android:singleLine="true"
+                    android:text="This elastic text is quite long and will need to be compressed."
+                    android:textColor="#388E3C"
+                    android:textSize="16sp"
+                    app:layout_elastic="true" />
+
+                <TextView
+                    android:id="@+id/followerText3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="#BBDEFB"
+                    android:padding="8dp"
+                    android:text="[Long Follower Text]"
+                    android:textColor="#1976D2"
+                    android:textSize="16sp"
+                    app:layout_follower="true" />
+
+            </io.github.xesam.android.elastic.ElasticLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:text="OutRight" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>
