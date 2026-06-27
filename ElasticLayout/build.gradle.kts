@@ -30,10 +30,12 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
 mavenPublishing {
-    coordinates("io.github.xesam", "android-elastic", "0.0.1")
+    coordinates("io.github.xesam", "android-elastic", "0.0.2")
 
     pom {
         name.set("Android ElasticLayout")

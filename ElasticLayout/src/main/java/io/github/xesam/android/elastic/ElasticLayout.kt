@@ -20,23 +20,6 @@ class ElasticLayout @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : ViewGroup(context, attrs, defStyleAttr) {
 
-    companion object {
-        private const val ELASTIC_ATTR = "layout_elastic"
-        private const val FOLLOWER_ATTR = "layout_follower"
-    }
-
-    private val childRoles = mutableMapOf<Int, Role>()
-    private var elasticChild: View? = null
-    private var followerChild: View? = null
-
-    // Track child dimensions after first measurement pass
-    private var elasticDesiredWidth = 0
-    private var followerDesiredWidth = 0
-    private var elasticMeasuredHeight = 0
-    private var followerMeasuredHeight = 0
-
-    private enum class Role { ELASTIC, FOLLOWER }
-
     override fun generateLayoutParams(attrs: AttributeSet?): LayoutParams {
         return LayoutParams(context, attrs)
     }
@@ -50,151 +33,43 @@ class ElasticLayout @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (childCount == 0) {
+            setMeasuredDimension(0, 0)
+            return
+        }
+
         val widthMode = MeasureSpec.getMode(widthMeasureSpec)
         val widthSize = MeasureSpec.getSize(widthMeasureSpec)
         val heightMode = MeasureSpec.getMode(heightMeasureSpec)
         val heightSize = MeasureSpec.getSize(heightMeasureSpec)
 
-        // Reset child references and recalculate based on current visibility
-        updateChildReferences()
-
-        // First pass: measure all children to get desired sizes
-        var totalWidth = 0
-        var maxChildHeight = 0
-
+        // Gather visible children
         val visibleChildren = mutableListOf<View>()
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            if (child.visibility == GONE) continue
-
-            visibleChildren.add(child)
-
-            // Measure child with parent's spec to get desired size
-            measureChild(child, widthMeasureSpec, heightMeasureSpec)
-
-            totalWidth += child.measuredWidth
-            maxChildHeight = maxOf(maxChildHeight, child.measuredHeight)
-        }
-
-        // Determine elastic and follower based on visible children
-        elasticChild = visibleChildren.firstOrNull { childRoles[it.id] == Role.ELASTIC }
-        followerChild = visibleChildren.firstOrNull { childRoles[it.id] == Role.FOLLOWER }
-
-        // Fallback to index-based if not identified by attributes
-        if (elasticChild == null && visibleChildren.isNotEmpty()) {
-            elasticChild = visibleChildren[0]
-        }
-        if (followerChild == null && visibleChildren.size > 1) {
-            followerChild = visibleChildren[1]
-        }
-
-        // Store desired widths from first pass
-        elasticChild?.let {
-            elasticDesiredWidth = it.measuredWidth
-            elasticMeasuredHeight = it.measuredHeight
-        }
-        followerChild?.let {
-            followerDesiredWidth = it.measuredWidth
-            followerMeasuredHeight = it.measuredHeight
-        }
-
-        // Calculate available width for distribution
-        val availableWidth = when (widthMode) {
-            MeasureSpec.EXACTLY, MeasureSpec.AT_MOST -> widthSize - paddingLeft - paddingRight
-            else -> Int.MAX_VALUE
-        }
-
-        // Calculate width distribution based on available space
-        val elasticWidth: Int
-        val followerWidth: Int
-
-        when {
-            followerChild == null || followerChild?.visibility == GONE -> {
-                // Follower hidden: Elastic uses all available width
-                elasticWidth = if (widthMode == MeasureSpec.UNSPECIFIED) elasticDesiredWidth else availableWidth
-                followerWidth = 0
-            }
-            availableWidth >= elasticDesiredWidth + followerDesiredWidth -> {
-                // Space sufficient: Both show at desired widths
-                elasticWidth = elasticDesiredWidth
-                followerWidth = followerDesiredWidth
-            }
-            else -> {
-                // Space limited: Follower gets full width, Elastic gets remainder
-                followerWidth = followerDesiredWidth
-                elasticWidth = maxOf(0, availableWidth - followerWidth)
+            if (child.visibility != GONE) {
+                visibleChildren.add(child)
             }
         }
 
-        // Second pass: Re-measure elastic child with exact width if needed
-        elasticChild?.let { child ->
-            val childWidthSpec = MeasureSpec.makeMeasureSpec(elasticWidth, MeasureSpec.EXACTLY)
-            val childHeightSpec = getChildMeasureSpec(heightMeasureSpec, paddingTop + paddingBottom, child.measuredHeight)
-            child.measure(childWidthSpec, childHeightSpec)
-        }
-
-        // Ensure follower child is measured (already has correct width from first pass)
-        followerChild?.let { child ->
-            val childWidthSpec = MeasureSpec.makeMeasureSpec(followerWidth, MeasureSpec.EXACTLY)
-            val childHeightSpec = getChildMeasureSpec(heightMeasureSpec, paddingTop + paddingBottom, child.measuredHeight)
-            child.measure(childWidthSpec, childHeightSpec)
-        }
-
-        // Calculate final dimensions
-        val finalWidth = when (widthMode) {
-            MeasureSpec.EXACTLY -> widthSize
-            MeasureSpec.AT_MOST -> minOf(totalWidth, widthSize)
-            else -> totalWidth
-        }
-
-        val finalHeight = when (heightMode) {
-            MeasureSpec.EXACTLY -> heightSize
-            MeasureSpec.AT_MOST -> minOf(maxChildHeight + paddingTop + paddingBottom, heightSize)
-            else -> maxChildHeight + paddingTop + paddingBottom
-        }
-
-        setMeasuredDimension(finalWidth, finalHeight)
-    }
-
-    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        val contentWidth = right - left - paddingLeft - paddingRight
-        val contentHeight = bottom - top - paddingTop - paddingBottom
-
-        var currentLeft = paddingLeft
-
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child.visibility == GONE) continue
-
-            val childRight = currentLeft + child.measuredWidth
-            val childBottom = paddingTop + child.measuredHeight
-
-            child.layout(currentLeft, paddingTop, childRight, childBottom)
-
-            currentLeft = childRight
-        }
-    }
-
-    private fun updateChildReferences() {
+        // Determine roles directly from LayoutParams
         var foundElastic = false
         var foundFollower = false
+        var elasticChild: View? = null
+        var followerChild: View? = null
 
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child.visibility == GONE) continue
-
-            val role = childRoles[child.id]
-            when (role) {
-                Role.ELASTIC -> {
+        for (child in visibleChildren) {
+            val lp = child.layoutParams as LayoutParams
+            when {
+                lp.isElastic && !foundElastic -> {
                     elasticChild = child
                     foundElastic = true
                 }
-                Role.FOLLOWER -> {
+                lp.isFollower && !foundFollower -> {
                     followerChild = child
                     foundFollower = true
                 }
-                null -> {
-                    // Fallback to index-based assignment
+                else -> {
                     if (!foundElastic) {
                         elasticChild = child
                         foundElastic = true
@@ -203,6 +78,126 @@ class ElasticLayout @JvmOverloads constructor(
                         foundFollower = true
                     }
                 }
+            }
+        }
+
+        // First pass: measure all children to get desired sizes
+        for (child in visibleChildren) {
+            measureChild(child, widthMeasureSpec, heightMeasureSpec)
+        }
+
+        var maxChildHeight = 0
+        var totalWidth = 0
+        for (child in visibleChildren) {
+            totalWidth += child.measuredWidth
+            maxChildHeight = maxOf(maxChildHeight, child.measuredHeight)
+        }
+
+        val elasticDesiredWidth = elasticChild?.measuredWidth ?: 0
+        val followerDesiredWidth = followerChild?.measuredWidth ?: 0
+
+        val availableWidth = when (widthMode) {
+            MeasureSpec.EXACTLY, MeasureSpec.AT_MOST -> widthSize - paddingLeft - paddingRight
+            else -> Int.MAX_VALUE
+        }
+
+        // Width distribution
+        val elasticWidth: Int
+        val followerWidth: Int
+
+        when {
+            followerChild == null -> {
+                elasticWidth = if (widthMode == MeasureSpec.UNSPECIFIED)
+                    elasticDesiredWidth else availableWidth
+                followerWidth = 0
+            }
+            availableWidth >= elasticDesiredWidth + followerDesiredWidth -> {
+                elasticWidth = elasticDesiredWidth
+                followerWidth = followerDesiredWidth
+            }
+            else -> {
+                followerWidth = followerDesiredWidth
+                elasticWidth = maxOf(0, availableWidth - followerWidth)
+            }
+        }
+
+        // Second pass: remeasure with exact widths
+        elasticChild?.let { child ->
+            val wSpec = MeasureSpec.makeMeasureSpec(elasticWidth, MeasureSpec.EXACTLY)
+            val hSpec = getChildMeasureSpec(
+                heightMeasureSpec,
+                paddingTop + paddingBottom,
+                child.layoutParams.height
+            )
+            child.measure(wSpec, hSpec)
+        }
+
+        followerChild?.let { child ->
+            val wSpec = MeasureSpec.makeMeasureSpec(followerWidth, MeasureSpec.EXACTLY)
+            val hSpec = getChildMeasureSpec(
+                heightMeasureSpec,
+                paddingTop + paddingBottom,
+                child.layoutParams.height
+            )
+            child.measure(wSpec, hSpec)
+        }
+
+        // Recompute totalWidth after second pass (elastic may have shrunk)
+        totalWidth = (elasticChild?.measuredWidth ?: 0) +
+                (followerChild?.measuredWidth ?: 0) +
+                paddingLeft + paddingRight
+
+        val finalWidth = when (widthMode) {
+            MeasureSpec.EXACTLY -> widthSize
+            MeasureSpec.AT_MOST -> minOf(totalWidth, widthSize)
+            else -> totalWidth
+        }
+
+        val finalHeight = when (heightMode) {
+            MeasureSpec.EXACTLY -> heightSize
+            MeasureSpec.AT_MOST -> minOf(
+                maxChildHeight + paddingTop + paddingBottom, heightSize
+            )
+            else -> maxChildHeight + paddingTop + paddingBottom
+        }
+
+        setMeasuredDimension(finalWidth, finalHeight)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        if (childCount == 0) return
+
+        val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
+
+        if (isRtl) {
+            var currentRight = right - left - paddingRight
+            for (i in (childCount - 1) downTo 0) {
+                val child = getChildAt(i)
+                if (child.visibility == GONE) continue
+                val lp = child.layoutParams as MarginLayoutParams
+                currentRight -= lp.marginEnd
+                val childLeft = currentRight - child.measuredWidth
+                val childTop = paddingTop + lp.topMargin
+                child.layout(
+                    childLeft, childTop,
+                    currentRight, childTop + child.measuredHeight
+                )
+                currentRight = childLeft - lp.marginStart
+            }
+        } else {
+            var currentLeft = paddingLeft
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                if (child.visibility == GONE) continue
+                val lp = child.layoutParams as MarginLayoutParams
+                currentLeft += lp.marginStart
+                val childTop = paddingTop + lp.topMargin
+                child.layout(
+                    currentLeft, childTop,
+                    currentLeft + child.measuredWidth,
+                    childTop + child.measuredHeight
+                )
+                currentLeft += child.measuredWidth + lp.marginEnd
             }
         }
     }
@@ -219,8 +214,12 @@ class ElasticLayout @JvmOverloads constructor(
 
         constructor(c: Context, attrs: AttributeSet?) : super(c, attrs) {
             val a = c.obtainStyledAttributes(attrs, R.styleable.ElasticLayout_Layout)
-            isElastic = a.getBoolean(R.styleable.ElasticLayout_Layout_layout_elastic, false)
-            isFollower = a.getBoolean(R.styleable.ElasticLayout_Layout_layout_follower, false)
+            isElastic = a.getBoolean(
+                R.styleable.ElasticLayout_Layout_layout_elastic, false
+            )
+            isFollower = a.getBoolean(
+                R.styleable.ElasticLayout_Layout_layout_follower, false
+            )
             a.recycle()
         }
 
